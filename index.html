@@ -2,8 +2,8 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>大螢幕專屬筆記本 (雲端與LINE分享版)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>大螢幕與行動版全能筆記本</title>
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: flex; flex-direction: column; padding: 20px; background: #f0f2f5; margin: 0; height: 100vh; box-sizing: border-box; gap: 15px;}
         
@@ -22,18 +22,16 @@
         .btn-sync { background: #4a5568; color: white; border: none; padding: 8px 12px; border-radius: 6px; font-size: 13px; font-weight: bold; cursor: pointer; transition: 0.2s;}
         .btn-sync:hover { background: #2d3748; }
 
-        /* 主畫面：左右雙欄 */
-        .main-container { display: flex; flex-grow: 1; gap: 20px; overflow: hidden; }
+        /* 主畫面：左右雙欄 (電腦版預設) */
+        .main-container { display: flex; flex-grow: 1; gap: 20px; overflow: hidden; width: 100%; }
         
-        /* 左側：筆記清單 (寬度縮小為 25%) */
+        /* 左側：筆記清單 */
         .list-panel { width: 25%; background: white; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); display: flex; flex-direction: column; overflow: hidden; border: 1px solid #ddd; flex-shrink: 0;}
         
-        /* 表格標題列 */
         .list-header { display: flex; background: #fafafa; border-bottom: 2px solid #333; font-weight: bold; color: #333; text-align: center;}
         .col-date { width: 45%; padding: 10px 8px; border-right: 1px solid #ccc; font-size: 13px;}
         .col-title { width: 55%; padding: 10px 8px; font-size: 15px;}
         
-        /* 筆記項目列 */
         .list-content { flex-grow: 1; overflow-y: auto; }
         .note-row { display: flex; border-bottom: 1px solid #ccc; cursor: pointer; transition: background 0.2s; align-items: center;}
         .note-row:hover { background: #e3f2fd; }
@@ -44,18 +42,20 @@
         
         .empty-state { text-align: center; color: #999; padding: 30px; font-size: 14px; }
 
-        /* 右側：大螢幕編輯區 (寬度擴大為 75%) */
+        /* 右側：編輯區 */
         .editor-panel { flex-grow: 1; background: white; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); padding: 25px; display: flex; flex-direction: column; gap: 15px; border: 1px solid #ddd; display: none;}
-        .editor-info { font-size: 13px; color: #888; display: flex; justify-content: space-between; border-bottom: 1px dashed #ccc; padding-bottom: 10px;}
+        .editor-info { font-size: 13px; color: #888; display: flex; justify-content: space-between; border-bottom: 1px dashed #ccc; padding-bottom: 10px; align-items: center;}
         
+        /* 手機版專用返回按鈕 (電腦版隱藏) */
+        .btn-back { display: none; background: #e2e8f0; color: #2d3748; border: none; padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: bold; cursor: pointer;}
+        .btn-back:hover { background: #cbd5e0; }
+
         .editor-title { font-size: 22px; font-weight: bold; border: none; border-bottom: 2px solid #eee; padding: 10px 0; outline: none; width: 100%; color: #333; font-family: inherit;}
         .editor-title:focus { border-bottom-color: #0066cc; }
         
         .editor-body { flex-grow: 1; border: none; resize: none; font-size: 16px; line-height: 1.6; padding: 10px 0; outline: none; color: #444; font-family: inherit;}
         
         .editor-actions { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #eee; padding-top: 15px;}
-        
-        /* 底部按鈕群組 */
         .action-group-left { display: flex; gap: 10px; }
         .btn-delete { background: #fff; color: #e53e3e; border: 1px solid #fc8181; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold;}
         .btn-delete:hover { background: #fff5f5; }
@@ -66,35 +66,66 @@
         .btn-save { background: #10b981; color: white; border: none; padding: 10px 30px; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 5px rgba(16,185,129,0.3);}
         .btn-save:hover { background: #059669; }
         
-        /* 尚未選擇筆記時的提示畫面 */
         .no-selection-panel { flex-grow: 1; background: white; border-radius: 10px; display: flex; justify-content: center; align-items: center; color: #999; font-size: 18px; border: 1px dashed #ccc;}
+
+        /* 📱 核心修復：手機版 RWD 響應式排版 📱 */
+        @media (max-width: 1024px) {
+            body { padding: 10px; gap: 10px; height: 100dvh; }
+            
+            /* 頂部選單堆疊 */
+            .top-bar { flex-direction: column; align-items: stretch; gap: 12px; padding: 15px; }
+            .app-title { justify-content: center; }
+            .top-controls { flex-wrap: wrap; justify-content: stretch; gap: 10px;}
+            .sync-controls { border-right: none; padding-right: 0; flex-grow: 1; justify-content: space-between; }
+            .btn-sync { flex-grow: 1; text-align: center; }
+            .search-input { flex-grow: 1; width: 100%; box-sizing: border-box;}
+            .btn-new { width: 100%; padding: 12px; font-size: 16px; }
+
+            /* 主畫面邏輯：清單與編輯區互斥切換 */
+            .main-container { flex-direction: column; }
+            .list-panel { width: 100%; flex-grow: 1; border-radius: 8px; }
+            .editor-panel { width: 100%; flex-grow: 1; padding: 15px; border-radius: 8px; box-sizing: border-box;}
+            .no-selection-panel { display: none !important; } /* 手機版不顯示提示畫面 */
+
+            /* 當處於「編輯模式」時，隱藏清單，顯示編輯區 */
+            .main-container.show-editor .list-panel { display: none !important; }
+            .main-container:not(.show-editor) .editor-panel { display: none !important; }
+
+            /* 顯示手機版專用返回按鈕 */
+            .btn-back { display: inline-block; }
+            .editor-info { flex-direction: column; align-items: flex-start; gap: 5px; }
+            .editor-info div { display: flex; justify-content: space-between; width: 100%; }
+
+            /* 底部按鈕放大滿版防誤觸 */
+            .editor-actions { flex-direction: column; gap: 10px; }
+            .action-group-left { width: 100%; flex-direction: column; gap: 10px; }
+            .btn-delete, .btn-line, .btn-save { width: 100%; padding: 12px; font-size: 16px; text-align: center; justify-content: center; }
+        }
     </style>
 </head>
 <body>
 
     <div class="top-bar">
-        <h1 class="app-title">📓 大螢幕專屬筆記本</h1>
+        <h1 class="app-title">📓 行動全能筆記本</h1>
         <div class="top-controls">
             <div class="sync-controls">
-                <button class="btn-sync" onclick="exportData()" title="打包下載為 json 檔案，可放至雲端硬碟">📤 匯出備份</button>
-                <button class="btn-sync" onclick="document.getElementById('importFile').click()" title="載入 json 備份檔">📥 匯入</button>
+                <button class="btn-sync" onclick="exportData()">📤 匯出備份</button>
+                <button class="btn-sync" onclick="document.getElementById('importFile').click()">📥 匯入</button>
                 <input type="file" id="importFile" style="display:none;" onchange="importData(event)" accept=".json">
             </div>
-
             <input type="text" id="searchInput" class="search-input" placeholder="🔍 搜尋標題或內容..." oninput="renderNoteList()">
             <button class="btn-new" onclick="createNewNote()">+ 新增筆記</button>
         </div>
     </div>
 
-    <div class="main-container">
+    <div class="main-container" id="mainContainer">
         
-        <div class="list-panel">
+        <div class="list-panel" id="listPanel">
             <div class="list-header">
                 <div class="col-date">新建檔後自動建置<br>日期時間</div>
                 <div class="col-title">標題</div>
             </div>
-            <div class="list-content" id="noteListContainer">
-                </div>
+            <div class="list-content" id="noteListContainer"></div>
         </div>
 
         <div class="no-selection-panel" id="noSelectionPanel">
@@ -104,8 +135,11 @@
         <div class="editor-panel" id="editorPanel">
             <input type="hidden" id="editNoteId">
             <div class="editor-info">
-                <span id="infoCreateDate">建立於：--</span>
-                <span id="infoUpdateDate">最後修改：--</span>
+                <button class="btn-back" onclick="backToList()">🔙 返回清單</button>
+                <div style="display: flex; gap: 15px;">
+                    <span id="infoCreateDate">建立於：--</span>
+                    <span id="infoUpdateDate">最後修改：--</span>
+                </div>
             </div>
             <input type="text" id="editTitle" class="editor-title" placeholder="請輸入筆記標題...">
             <textarea id="editBody" class="editor-body" placeholder="請在此輸入詳細筆記內容..."></textarea>
@@ -122,11 +156,9 @@
     </div>
 
     <script>
-        // 1. 初始化資料庫
         let largeNotes = JSON.parse(localStorage.getItem('myLargeNotebookData')) || [];
         let currentActiveId = null;
 
-        // 2. 格式化時間工具
         function getFormattedDateTime() {
             let now = new Date();
             let year = now.getFullYear();
@@ -137,7 +169,6 @@
             return `${year}/${month}/${day}<br>${hour}:${min}`;
         }
 
-        // ====== 📤 雲端整本備份匯出功能 ======
         function exportData() {
             let dataStr = JSON.stringify(largeNotes);
             let blob = new Blob([dataStr], { type: "application/json" });
@@ -148,7 +179,6 @@
             a.click();
         }
 
-        // ====== 📥 雲端整本備份匯入功能 ======
         function importData(event) {
             let file = event.target.files[0];
             if (!file) return;
@@ -163,39 +193,24 @@
                             alert("🎉 資料同步成功！網頁即將重新整理。");
                             location.reload();
                         }
-                    } else {
-                        alert("檔案格式不符，這似乎不是正確的筆記本備份檔。");
-                    }
-                } catch (err) {
-                    alert("讀取失敗，請確認檔案是否毀損。");
-                }
+                    } else { alert("檔案格式不符。"); }
+                } catch (err) { alert("讀取失敗，請確認檔案是否毀損。"); }
             };
             reader.readAsText(file);
         }
 
-        // ====== 🟢 傳送至 LINE 功能 ======
         function shareToLine() {
-            // 抓取目前的標題與內文
             let title = document.getElementById('editTitle').value || "未命名筆記";
             let content = document.getElementById('editBody').value;
-            
             if (!content.trim() && title === "未命名筆記") {
-                alert("筆記是空的，沒有內容可以分享喔！");
-                return;
+                alert("筆記是空的，沒有內容可以分享喔！"); return;
             }
-
-            // 組合分享文字
             let textToShare = `【${title}】\n\n${content}`;
-            
-            // 轉換為 URL 安全格式並呼叫 LINE 的分享協定
             let encodedText = encodeURIComponent(textToShare);
             let lineUrl = `https://line.me/R/msg/text/?${encodedText}`;
-            
-            // 開啟新分頁跳轉至 LINE (電腦版會開網頁版或喚醒 App，手機版會直接開 App)
             window.open(lineUrl, '_blank');
         }
 
-        // 3. 渲染左側清單
         function renderNoteList() {
             const container = document.getElementById('noteListContainer');
             const searchQuery = document.getElementById('searchInput').value.trim().toLowerCase();
@@ -229,7 +244,6 @@
             });
         }
 
-        // 4. 新增筆記
         function createNewNote() {
             let newId = 'lnote-' + Date.now();
             let currentTime = getFormattedDateTime();
@@ -247,16 +261,18 @@
             
             openNote(newId); 
             renderNoteList();
-            
             setTimeout(() => document.getElementById('editTitle').focus(), 100);
         }
 
-        // 5. 打開特定筆記
         function openNote(id) {
             currentActiveId = id;
             let note = largeNotes.find(n => n.id === id);
             if (!note) return;
 
+            // 觸發手機版切換畫面邏輯
+            document.getElementById('mainContainer').classList.add('show-editor');
+
+            // 電腦版切換面板邏輯
             document.getElementById('noSelectionPanel').style.display = 'none';
             document.getElementById('editorPanel').style.display = 'flex';
 
@@ -269,7 +285,19 @@
             renderNoteList(); 
         }
 
-        // 6. 儲存修改
+        // 手機版專用的「返回清單」功能
+        function backToList() {
+            // 取消手機版的編輯模式
+            document.getElementById('mainContainer').classList.remove('show-editor');
+            currentActiveId = null;
+            
+            // 將電腦版的面板重置為未選擇狀態
+            document.getElementById('editorPanel').style.display = 'none';
+            document.getElementById('noSelectionPanel').style.display = 'flex';
+            
+            renderNoteList();
+        }
+
         function saveNote() {
             let id = document.getElementById('editNoteId').value;
             let title = document.getElementById('editTitle').value;
@@ -285,26 +313,27 @@
                 
                 document.getElementById('infoUpdateDate').innerHTML = `最後修改：${largeNotes[noteIndex].updateDate.replace('<br>', ' ')} <span style="color:green;font-weight:bold;">(已儲存 ✓)</span>`;
                 renderNoteList();
+                
+                // 如果是手機版，存檔後自動退回清單會更符合 App 邏輯
+                if (window.innerWidth <= 1024) {
+                    alert("筆記已儲存！");
+                    backToList();
+                }
             }
         }
 
-        // 7. 刪除筆記
         function deleteCurrentNote() {
             if (confirm("確定要永久刪除這篇筆記嗎？")) {
                 let id = document.getElementById('editNoteId').value;
                 largeNotes = largeNotes.filter(n => n.id !== id);
                 localStorage.setItem('myLargeNotebookData', JSON.stringify(largeNotes));
                 
-                currentActiveId = null;
-                document.getElementById('editorPanel').style.display = 'none';
-                document.getElementById('noSelectionPanel').style.display = 'flex';
-                renderNoteList();
+                // 刪除後執行返回清單動作
+                backToList();
             }
         }
 
-        // 啟動時渲染
         renderNoteList();
-
     </script>
 </body>
 </html>
