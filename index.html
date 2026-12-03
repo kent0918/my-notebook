@@ -2,332 +2,630 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>大螢幕與行動版全能筆記本</title>
+    <title>汰換案施工表管理系統 (單機版)</title>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: flex; flex-direction: column; padding: 20px; background: #f0f2f5; margin: 0; height: 100vh; box-sizing: border-box; gap: 15px;}
-        
-        /* 頂部控制列 */
-        .top-bar { display: flex; justify-content: space-between; align-items: center; background: white; padding: 12px 25px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); flex-shrink: 0;}
-        .app-title { font-size: 20px; font-weight: bold; color: #333; margin: 0; display: flex; align-items: center; gap: 10px;}
-        
-        .top-controls { display: flex; align-items: center; gap: 15px; }
-        .search-input { width: 250px; padding: 8px 15px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; outline: none;}
-        .search-input:focus { border-color: #0066cc; box-shadow: 0 0 0 2px rgba(0,102,204,0.1); }
-        .btn-new { background: #0066cc; color: white; border: none; padding: 9px 18px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; transition: 0.2s;}
-        .btn-new:hover { background: #0052a3; }
+        :root {
+            --primary-color: #3b82f6;
+            --primary-hover: #2563eb;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-color: #1e293b;
+            --border-color: #e2e8f0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        h2 {
+            margin-top: 0;
+            color: #0f172a;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+        /* 專案頁籤樣式 */
+        .tab-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .project-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background-color: #f1f5f9;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: #475569;
+            transition: all 0.2s;
+        }
+        .project-tab:hover {
+            background-color: #e2e8f0;
+        }
+        .project-tab.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+        .project-tab .close-btn {
+            font-size: 14px;
+            cursor: pointer;
+            padding: 0 4px;
+            border-radius: 50%;
+        }
+        .project-tab .close-btn:hover {
+            background-color: rgba(0,0,0,0.1);
+        }
+        .add-tab-btn {
+            padding: 8px 14px;
+            background-color: #fff;
+            border: 1px dashed var(--primary-color);
+            color: var(--primary-color);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .add-tab-btn:hover {
+            background-color: #eff6ff;
+        }
+        /* 工具列 */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .search-box input {
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            width: 260px;
+            font-size: 0.9rem;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        button.btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: white;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: opacity 0.2s;
+        }
+        button.btn:hover { opacity: 0.9; }
+        .btn-primary { background-color: #3b82f6; }
+        .btn-success { background-color: #10b981; }
+        .btn-secondary { background-color: #64748b; }
+        .btn-purple { background-color: #8b5cf6; }
+        .btn-warning { background-color: #f59e0b; }
+        .btn-danger { background-color: #ef4444; }
 
-        /* 備份按鈕 */
-        .sync-controls { display: flex; gap: 8px; padding-right: 15px; border-right: 2px solid #edf2f7; }
-        .btn-sync { background: #4a5568; color: white; border: none; padding: 8px 12px; border-radius: 6px; font-size: 13px; font-weight: bold; cursor: pointer; transition: 0.2s;}
-        .btn-sync:hover { background: #2d3748; }
-
-        /* 主畫面：左右雙欄 (電腦版預設) */
-        .main-container { display: flex; flex-grow: 1; gap: 20px; overflow: hidden; width: 100%; }
-        
-        /* 左側：筆記清單 */
-        .list-panel { width: 25%; background: white; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); display: flex; flex-direction: column; overflow: hidden; border: 1px solid #ddd; flex-shrink: 0;}
-        
-        .list-header { display: flex; background: #fafafa; border-bottom: 2px solid #333; font-weight: bold; color: #333; text-align: center;}
-        .col-date { width: 45%; padding: 10px 8px; border-right: 1px solid #ccc; font-size: 13px;}
-        .col-title { width: 55%; padding: 10px 8px; font-size: 15px;}
-        
-        .list-content { flex-grow: 1; overflow-y: auto; }
-        .note-row { display: flex; border-bottom: 1px solid #ccc; cursor: pointer; transition: background 0.2s; align-items: center;}
-        .note-row:hover { background: #e3f2fd; }
-        .note-row.active { background: #d0e7ff; border-left: 4px solid #0066cc; }
-        
-        .row-date { width: 45%; padding: 10px 8px; border-right: 1px solid #ccc; font-size: 12px; color: #555; text-align: center; box-sizing: border-box;}
-        .row-title { width: 55%; padding: 10px 8px; font-size: 14px; color: #222; box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
-        
-        .empty-state { text-align: center; color: #999; padding: 30px; font-size: 14px; }
-
-        /* 右側：編輯區 */
-        .editor-panel { flex-grow: 1; background: white; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); padding: 25px; display: flex; flex-direction: column; gap: 15px; border: 1px solid #ddd; display: none;}
-        .editor-info { font-size: 13px; color: #888; display: flex; justify-content: space-between; border-bottom: 1px dashed #ccc; padding-bottom: 10px; align-items: center;}
-        
-        /* 手機版專用返回按鈕 (電腦版隱藏) */
-        .btn-back { display: none; background: #e2e8f0; color: #2d3748; border: none; padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: bold; cursor: pointer;}
-        .btn-back:hover { background: #cbd5e0; }
-
-        .editor-title { font-size: 22px; font-weight: bold; border: none; border-bottom: 2px solid #eee; padding: 10px 0; outline: none; width: 100%; color: #333; font-family: inherit;}
-        .editor-title:focus { border-bottom-color: #0066cc; }
-        
-        .editor-body { flex-grow: 1; border: none; resize: none; font-size: 16px; line-height: 1.6; padding: 10px 0; outline: none; color: #444; font-family: inherit;}
-        
-        .editor-actions { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #eee; padding-top: 15px;}
-        .action-group-left { display: flex; gap: 10px; }
-        .btn-delete { background: #fff; color: #e53e3e; border: 1px solid #fc8181; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold;}
-        .btn-delete:hover { background: #fff5f5; }
-        
-        .btn-line { background: #06C755; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 5px;}
-        .btn-line:hover { background: #05b34c; }
-        
-        .btn-save { background: #10b981; color: white; border: none; padding: 10px 30px; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 5px rgba(16,185,129,0.3);}
-        .btn-save:hover { background: #059669; }
-        
-        .no-selection-panel { flex-grow: 1; background: white; border-radius: 10px; display: flex; justify-content: center; align-items: center; color: #999; font-size: 18px; border: 1px dashed #ccc;}
-
-        /* 📱 手機版 RWD 響應式排版 📱 */
-        @media (max-width: 1024px) {
-            body { padding: 10px; gap: 10px; height: 100dvh; }
-            
-            /* 頂部選單堆疊 */
-            .top-bar { flex-direction: column; align-items: stretch; gap: 12px; padding: 15px; }
-            .app-title { justify-content: center; }
-            .top-controls { flex-wrap: wrap; justify-content: stretch; gap: 10px;}
-            .sync-controls { border-right: none; padding-right: 0; flex-grow: 1; justify-content: space-between; }
-            .btn-sync { flex-grow: 1; text-align: center; }
-            .search-input { flex-grow: 1; width: 100%; box-sizing: border-box;}
-            .btn-new { width: 100%; padding: 12px; font-size: 16px; }
-
-            /* 主畫面邏輯：清單與編輯區互斥切換 */
-            .main-container { flex-direction: column; }
-            .list-panel { width: 100%; flex-grow: 1; border-radius: 8px; }
-            .editor-panel { width: 100%; flex-grow: 1; padding: 15px; border-radius: 8px; box-sizing: border-box;}
-            .no-selection-panel { display: none !important; }
-
-            /* 當處於「編輯模式」時，隱藏清單，顯示編輯區 */
-            .main-container.show-editor .list-panel { display: none !important; }
-            .main-container:not(.show-editor) .editor-panel { display: none !important; }
-
-            /* 顯示手機版專用返回按鈕 */
-            .btn-back { display: inline-block; }
-            .editor-info { flex-direction: column; align-items: flex-start; gap: 5px; }
-            .editor-info div { display: flex; justify-content: space-between; width: 100%; }
-
-            /* 底部按鈕放大滿版防誤觸 */
-            .editor-actions { flex-direction: column; gap: 10px; }
-            .action-group-left { width: 100%; flex-direction: column; gap: 10px; }
-            .btn-delete, .btn-line, .btn-save { width: 100%; padding: 12px; font-size: 16px; text-align: center; justify-content: center; }
+        /* 表格樣式與欄寬調整 */
+        .table-responsive {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.9rem;
+            table-layout: fixed; /* 啟用固定表格佈局以支援自訂寬度 */
+        }
+        th, td {
+            padding: 8px 10px; /* 縮小內距讓間距更緊湊或寬鬆可調 */
+            border-bottom: 1px solid var(--border-color);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            position: relative;
+        }
+        th {
+            background-color: #f8fafc;
+            font-weight: 600;
+            color: #334155;
+            user-select: none;
+        }
+        th .th-content {
+            display: inline-block;
+            cursor: pointer;
+        }
+        th .th-content:hover {
+            color: var(--primary-color);
+        }
+        th span.edit-tip {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            margin-left: 4px;
+            font-weight: normal;
+        }
+        /* 欄寬調整拖曳把手 */
+        .resizer {
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            width: 6px;
+            cursor: col-resize;
+            background-color: transparent;
+        }
+        .resizer:hover, th.resizing .resizer {
+            background-color: var(--primary-color);
+        }
+        tr:hover {
+            background-color: #f8fafc;
+        }
+        input.table-input {
+            width: 100%;
+            padding: 6px 8px;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            background: transparent;
+            font-size: 0.9rem;
+            box-sizing: border-box;
+        }
+        input.table-input:hover, input.table-input:focus {
+            border-color: var(--border-color);
+            background: #fff;
+            outline: none;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #64748b;
+            white-space: normal;
         }
     </style>
 </head>
 <body>
 
-    <div class="top-bar">
-        <h1 class="app-title">📓 行動全能筆記本</h1>
-        <div class="top-controls">
-            <div class="sync-controls">
-                <button class="btn-sync" onclick="exportData()">📤 匯出備份</button>
-                <button class="btn-sync" onclick="document.getElementById('importFile').click()">📥 匯入</button>
-                <input type="file" id="importFile" style="display:none;" onchange="importData(event)" accept=".json">
-            </div>
-            <input type="text" id="searchInput" class="search-input" placeholder="🔍 搜尋標題或內容..." oninput="renderNoteList()">
-            <button class="btn-new" onclick="createNewNote()">+ 新增筆記</button>
-        </div>
+<div class="container">
+    <h2>汰換案施工表管理系統 (單機版)</h2>
+
+    <!-- 左上方專案頁籤列 -->
+    <div class="tab-container" id="projectTabs">
+        <!-- 動態產生頁籤 -->
     </div>
 
-    <div class="main-container" id="mainContainer">
-        
-        <div class="list-panel" id="listPanel">
-            <div class="list-header">
-                <div class="col-date">新建檔後自動建置<br>日期時間</div>
-                <div class="col-title">標題</div>
-            </div>
-            <div class="list-content" id="noteListContainer"></div>
+    <!-- 上方功能操作列 -->
+    <div class="toolbar">
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="輸入關鍵字搜尋..." oninput="renderTable()">
         </div>
-
-        <div class="no-selection-panel" id="noSelectionPanel">
-            請從左側選擇一篇筆記，或點擊上方「+ 新增筆記」
-        </div>
-
-        <div class="editor-panel" id="editorPanel">
-            <input type="hidden" id="editNoteId">
-            <div class="editor-info">
-                <button class="btn-back" onclick="backToList()">🔙 返回清單</button>
-                <div style="display: flex; gap: 15px;">
-                    <span id="infoCreateDate">建立於：--</span>
-                    <span id="infoUpdateDate">最後修改：--</span>
-                </div>
-            </div>
-            <input type="text" id="editTitle" class="editor-title" placeholder="請輸入筆記標題...">
-            <textarea id="editBody" class="editor-body" placeholder="請在此輸入詳細筆記內容..."></textarea>
+        <div class="action-buttons">
+            <button class="btn btn-primary" onclick="addRow()">＋ 新增一筆</button>
+            <button class="btn btn-success" onclick="document.getElementById('excelFileInput').click()">📥 匯入 Excel 檔</button>
+            <input type="file" id="excelFileInput" style="display:none" accept=".csv, .txt" onchange="importExcel(event)">
             
-            <div class="editor-actions">
-                <div class="action-group-left">
-                    <button class="btn-delete" onclick="deleteCurrentNote()">🗑️ 刪除</button>
-                    <button class="btn-line" onclick="shareToLine()">🟢 傳送至 LINE</button>
-                </div>
-                <button class="btn-save" onclick="saveNote()">💾 儲存筆記</button>
-            </div>
+            <button class="btn btn-secondary" onclick="exportExcel()">📤 匯出 Excel</button>
+            <button class="btn btn-purple" onclick="backupSystem()">💾 系統完整備份</button>
+            
+            <button class="btn btn-warning" onclick="document.getElementById('backupFileInput').click()">📂 還原備份</button>
+            <input type="file" id="backupFileInput" style="display:none" accept=".json" onchange="restoreSystem(event)">
+            
+            <button class="btn btn-danger" onclick="resetDefault()">恢復預設</button>
         </div>
-
     </div>
 
-    <script>
-        let largeNotes = JSON.parse(localStorage.getItem('myLargeNotebookData')) || [];
-        let currentActiveId = null;
+    <!-- 資料表格 -->
+    <div class="table-responsive">
+        <table id="mainTable">
+            <colgroup id="tableColgroup">
+                <!-- 動態欄寬 -->
+            </colgroup>
+            <thead>
+                <tr id="tableHeaderRow">
+                    <!-- 動態產生標題 -->
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <!-- 動態資料列 -->
+            </tbody>
+        </table>
+    </div>
+</div>
 
-        function getFormattedDateTime() {
-            let now = new Date();
-            let year = now.getFullYear();
-            let month = String(now.getMonth() + 1).padStart(2, '0');
-            let day = String(now.getDate()).padStart(2, '0');
-            let hour = String(now.getHours()).padStart(2, '0');
-            let min = String(now.getMinutes()).padStart(2, '0');
-            return `${year}/${month}/${day}<br>${hour}:${min}`;
+<script>
+    let defaultHeaders = ["日期", "編號", "院區", "單位", "項目", "條", "網段", "panel", "備註"];
+    // 預設欄寬（像素）
+    let defaultWidths = [110, 80, 150, 220, 100, 70, 90, 80, 200, 80];
+
+    let projectHeaders = JSON.parse(localStorage.getItem('replacement_headers')) || {};
+    let projectWidths = JSON.parse(localStorage.getItem('replacement_widths')) || {};
+
+    let projects = JSON.parse(localStorage.getItem('replacement_projects')) || {
+        "管道間工程": [
+            {date: "20261014", no: "A76", area: "", unit: "", item: "新增", strip: "1", subnet: "HIS", panel: "1", note: ""}
+        ]
+    };
+
+    let currentProject = localStorage.getItem('replacement_current_project') || Object.keys(projects)[0] || "管道間工程";
+    if (!projects[currentProject]) {
+        currentProject = Object.keys(projects)[0];
+    }
+
+    function getHeaders() {
+        return projectHeaders[currentProject] || [...defaultHeaders];
+    }
+
+    function getWidths() {
+        return projectWidths[currentProject] || [...defaultWidths];
+    }
+
+    function saveToStorage() {
+        localStorage.setItem('replacement_projects', JSON.stringify(projects));
+        localStorage.setItem('replacement_current_project', currentProject);
+        localStorage.setItem('replacement_headers', JSON.stringify(projectHeaders));
+        localStorage.setItem('replacement_widths', JSON.stringify(projectWidths));
+    }
+
+    // 渲染頁籤
+    function renderTabs() {
+        const container = document.getElementById('projectTabs');
+        let html = '';
+        for (let projName in projects) {
+            let activeClass = (projName === currentProject) ? 'active' : '';
+            let closeBtn = Object.keys(projects).length > 1 ? `<span class="close-btn" onclick="event.stopPropagation(); deleteProject('${projName}')">&times;</span>` : '';
+            html += `<div class="project-tab ${activeClass}" onclick="switchProject('${projName}')">
+                        ${projName} ${closeBtn}
+                     </div>`;
         }
+        html += `<button class="add-tab-btn" onclick="addNewProject()">＋ 新增專案</button>`;
+        container.innerHTML = html;
+    }
 
-        function exportData() {
-            let dataStr = JSON.stringify(largeNotes);
-            let blob = new Blob([dataStr], { type: "application/json" });
-            let url = URL.createObjectURL(blob);
-            let a = document.createElement('a');
-            a.href = url;
-            a.download = `大螢幕筆記本備份_${new Date().toISOString().slice(0,10)}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
+    // 切換專案
+    function switchProject(projName) {
+        currentProject = projName;
+        saveToStorage();
+        renderTabs();
+        renderTable();
+    }
+
+    // 新增專案
+    function addNewProject() {
+        let projName = prompt("請輸入新專案名稱（例如：第一期、第二期）：");
+        if (!projName) return;
+        projName = projName.trim();
+        if (projects[projName]) {
+            alert("此專案名稱已存在！");
+            return;
         }
+        projects[projName] = [];
+        projectHeaders[projName] = [...defaultHeaders];
+        projectWidths[projName] = [...defaultWidths];
+        currentProject = projName;
+        saveToStorage();
+        renderTabs();
+        renderTable();
+    }
 
-        function importData(event) {
-            let file = event.target.files[0];
-            if (!file) return;
-            let reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    let importedData = JSON.parse(e.target.result);
-                    if (Array.isArray(importedData)) {
-                        if (confirm("匯入將會完全覆蓋目前的筆記資料，確定要執行嗎？")) {
-                            largeNotes = importedData;
-                            localStorage.setItem('myLargeNotebookData', JSON.stringify(largeNotes));
-                            alert("🎉 資料匯入成功！網頁即將重新整理。");
-                            location.reload();
-                        }
-                    } else { alert("檔案格式不符。"); }
-                } catch (err) { alert("讀取失敗，請確認檔案是否毀損。"); }
-                event.target.value = "";
-            };
-            reader.readAsText(file);
-        }
-
-        function shareToLine() {
-            let title = document.getElementById('editTitle').value || "未命名筆記";
-            let content = document.getElementById('editBody').value;
-            if (!content.trim() && title === "未命名筆記") {
-                alert("筆記是空的，沒有內容可以分享喔！"); return;
+    // 刪除專案
+    function deleteProject(projName) {
+        if (confirm(`確定要刪除專案「${projName}」及其所有資料嗎？`)) {
+            delete projects[projName];
+            delete projectHeaders[projName];
+            delete projectWidths[projName];
+            let keys = Object.keys(projects);
+            if (keys.length > 0) {
+                currentProject = keys[0];
+            } else {
+                projects["預設專案"] = [];
+                currentProject = "預設專案";
             }
-            let textToShare = `【${title}】\n\n${content}`;
-            let encodedText = encodeURIComponent(textToShare);
-            let lineUrl = `https://line.me/R/msg/text/?${encodedText}`;
-            window.open(lineUrl, '_blank');
+            saveToStorage();
+            renderTabs();
+            renderTable();
         }
+    }
 
-        function renderNoteList() {
-            const container = document.getElementById('noteListContainer');
-            const searchQuery = document.getElementById('searchInput').value.trim().toLowerCase();
-            container.innerHTML = '';
+    // 修改欄位標題
+    function editHeader(index) {
+        let headers = getHeaders();
+        let currentTitle = headers[index];
+        let newTitle = prompt(`請輸入新的欄位名稱（原名稱：${currentTitle}）：`, currentTitle);
+        if (newTitle === null) return;
+        newTitle = newTitle.trim();
+        if (!newTitle) {
+            alert("欄位名稱不能為空！");
+            return;
+        }
+        headers[index] = newTitle;
+        projectHeaders[currentProject] = headers;
+        saveToStorage();
+        renderTable();
+    }
 
-            let filteredNotes = largeNotes;
-            if (searchQuery) {
-                filteredNotes = largeNotes.filter(n => 
-                    (n.title || '').toLowerCase().includes(searchQuery) || 
-                    (n.content || '').toLowerCase().includes(searchQuery)
-                );
-            }
+    // 渲染表格
+    function renderTable() {
+        let headers = getHeaders();
+        let widths = getWidths();
+        
+        // 1. 設定欄寬群組 (<colgroup>)
+        let colgroupHtml = '';
+        widths.forEach(w => {
+            colgroupHtml += `<col style="width: ${w}px;">`;
+        });
+        document.getElementById('tableColgroup').innerHTML = colgroupHtml;
 
-            if (filteredNotes.length === 0) {
-                container.innerHTML = `<div class="empty-state">目前沒有相符的筆記</div>`;
-                return;
-            }
+        // 2. 渲染表頭（含拖曳寬度把手）
+        let headerHtml = '';
+        headers.forEach((h, idx) => {
+            headerHtml += `<th>
+                <div class="th-content" onclick="editHeader(${idx})" title="點擊修改欄位名稱">${h} <span class="edit-tip">✏️</span></div>
+                <div class="resizer" onmousedown="initResize(event, ${idx})"></div>
+            </th>`;
+        });
+        headerHtml += `<th>操作</th>`;
+        document.getElementById('tableHeaderRow').innerHTML = headerHtml;
 
-            filteredNotes.forEach(note => {
-                let row = document.createElement('div');
-                row.className = `note-row ${note.id === currentActiveId ? 'active' : ''}`;
-                row.onclick = () => openNote(note.id);
+        // 3. 渲染內容
+        const tbody = document.getElementById('tableBody');
+        const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+        let data = projects[currentProject] || [];
 
-                let displayTitle = !note.title || note.title.trim() === '' ? '<i>(未命名筆記)</i>' : note.title;
-
-                row.innerHTML = `
-                    <div class="row-date">${note.createDate}</div>
-                    <div class="row-title">${displayTitle}</div>
-                `;
-                container.appendChild(row);
+        if (keyword) {
+            data = data.filter(row => {
+                return Object.values(row).some(val => String(val).toLowerCase().includes(keyword));
             });
         }
 
-        function createNewNote() {
-            let newId = 'lnote-' + Date.now();
-            let currentTime = getFormattedDateTime();
-            
-            let newNote = {
-                id: newId,
-                createDate: currentTime,
-                updateDate: currentTime,
-                title: '',
-                content: ''
-            };
-
-            largeNotes.unshift(newNote); 
-            localStorage.setItem('myLargeNotebookData', JSON.stringify(largeNotes));
-            
-            openNote(newId); 
-            renderNoteList();
-            setTimeout(() => document.getElementById('editTitle').focus(), 100);
+        if (data.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="${headers.length + 1}" class="empty-state">目前沒有資料，點擊上方「＋ 新增一筆」開始新增</td></tr>`;
+            return;
         }
 
-        function openNote(id) {
-            currentActiveId = id;
-            let note = largeNotes.find(n => n.id === id);
-            if (!note) return;
+        let keys = ['date', 'no', 'area', 'unit', 'item', 'strip', 'subnet', 'panel', 'note'];
+        let html = '';
+        data.forEach((row) => {
+            let realIndex = projects[currentProject].indexOf(row);
+            html += `<tr>`;
+            keys.forEach((key) => {
+                html += `<td><input type="text" class="table-input" value="${row[key] || ''}" onchange="updateData(${realIndex}, '${key}', this.value)"></td>`;
+            });
+            html += `<td><button class="btn btn-danger" style="padding: 4px 8px; font-size: 0.8rem;" onclick="deleteRow(${realIndex})">刪除</button></td>`;
+            html += `</tr>`;
+        });
+        tbody.innerHTML = html;
+    }
 
-            document.getElementById('mainContainer').classList.add('show-editor');
-            document.getElementById('noSelectionPanel').style.display = 'none';
-            document.getElementById('editorPanel').style.display = 'flex';
+    // 滑鼠拖曳調整欄寬功能
+    function initResize(e, index) {
+        e.stopPropagation();
+        let th = e.target.parentElement;
+        th.classList.add('resizing');
+        let startX = e.clientX;
+        let startWidth = th.offsetWidth;
 
-            document.getElementById('editNoteId').value = note.id;
-            document.getElementById('infoCreateDate').innerHTML = `建立於：${note.createDate.replace('<br>', ' ')}`;
-            document.getElementById('infoUpdateDate').innerHTML = `最後修改：${note.updateDate.replace('<br>', ' ')}`;
-            document.getElementById('editTitle').value = note.title;
-            document.getElementById('editBody').value = note.content;
-
-            renderNoteList(); 
+        function onMouseMove(event) {
+            let newWidth = startWidth + (event.clientX - startX);
+            if (newWidth < 50) newWidth = 50; // 最小寬度限制
+            let widths = getWidths();
+            widths[index] = newWidth;
+            projectWidths[currentProject] = widths;
+            
+            // 即時更新 colgroup
+            let cols = document.querySelectorAll('#tableColgroup col');
+            if (cols[index]) {
+                cols[index].style.width = newWidth + 'px';
+            }
         }
 
-        function backToList() {
-            document.getElementById('mainContainer').classList.remove('show-editor');
-            currentActiveId = null;
-            
-            document.getElementById('editorPanel').style.display = 'none';
-            document.getElementById('noSelectionPanel').style.display = 'flex';
-            
-            renderNoteList();
+        function onMouseUp() {
+            th.classList.remove('resizing');
+            window.removeEventListener('mousemove', onMouseMove);
+            window.removeEventListener('mouseup', onMouseUp);
+            saveToStorage();
         }
 
-        function saveNote() {
-            let id = document.getElementById('editNoteId').value;
-            let title = document.getElementById('editTitle').value;
-            let content = document.getElementById('editBody').value;
+        window.addEventListener('mousemove', onMouseMove);
+        window.addEventListener('mouseup', onMouseUp);
+    }
+
+    // 新增一筆資料
+    function addRow() {
+        projects[currentProject].push({
+            date: new Date().toISOString().slice(0,10).replace(/-/g,""),
+            no: "A" + (projects[currentProject].length + 1),
+            area: "",
+            unit: "",
+            item: "新增",
+            strip: "1",
+            subnet: "HIS",
+            panel: "1",
+            note: ""
+        });
+        saveToStorage();
+        renderTable();
+    }
+
+    // 更新資料欄位
+    function updateData(index, field, value) {
+        projects[currentProject][index][field] = value;
+        saveToStorage();
+    }
+
+    // 刪除單筆資料
+    function deleteRow(index) {
+        projects[currentProject].splice(index, 1);
+        saveToStorage();
+        renderTable();
+    }
+
+    // --- 匯出 Excel (CSV格式) ---
+    function exportExcel() {
+        let data = projects[currentProject] || [];
+        let headers = getHeaders();
+        if (data.length === 0) {
+            alert("目前此專案沒有資料可供匯出！");
+            return;
+        }
+        let csvContent = "\uFEFF" + headers.join(",") + "\n";
+        let keys = ['date', 'no', 'area', 'unit', 'item', 'strip', 'subnet', 'panel', 'note'];
+        data.forEach(row => {
+            let line = keys.map(k => `"${row[k] || ''}"`).join(",");
+            csvContent += line + "\n";
+        });
+
+        let blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        let url = URL.createObjectURL(blob);
+        let a = document.createElement('a');
+        a.href = url;
+        a.download = `${currentProject}_施工表.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    // --- 匯入 Excel ---
+    function importExcel(event) {
+        let file = event.target.files[0];
+        if (!file) return;
+        let reader = new FileReader();
+        reader.onload = function(e) {
+            let text = e.target.result;
+            let lines = text.split(/\r\n|\n/);
+            let newRows = [];
+            let keys = ['date', 'no', 'area', 'unit', 'item', 'strip', 'subnet', 'panel', 'note'];
             
-            let noteIndex = largeNotes.findIndex(n => n.id === id);
-            if (noteIndex !== -1) {
-                largeNotes[noteIndex].title = title;
-                largeNotes[noteIndex].content = content;
-                largeNotes[noteIndex].updateDate = getFormattedDateTime();
-                
-                localStorage.setItem('myLargeNotebookData', JSON.stringify(largeNotes));
-                
-                document.getElementById('infoUpdateDate').innerHTML = `最後修改：${largeNotes[noteIndex].updateDate.replace('<br>', ' ')} <span style="color:green;font-weight:bold;">(已儲存 ✓)</span>`;
-                renderNoteList();
-                
-                if (window.innerWidth <= 1024) {
-                    alert("筆記已儲存！");
-                    backToList();
+            let startIndex = 0;
+            if (lines.length > 0 && (lines[0].includes('日期') || lines[0].includes('編號'))) {
+                startIndex = 1;
+            }
+
+            for (let i = startIndex; i < lines.length; i++) {
+                let line = lines[i].trim();
+                if (!line) continue;
+                let cols = line.split(',');
+                let cleanCols = cols.map(c => c.replace(/^["']|["']$/g, '').trim());
+                if (cleanCols.length >= 8) {
+                    let rowObj = {};
+                    keys.forEach((k, idx) => {
+                        rowObj[k] = cleanCols[idx] || '';
+                    });
+                    newRows.push(rowObj);
                 }
             }
-        }
 
-        function deleteCurrentNote() {
-            if (confirm("確定要永久刪除這篇筆記嗎？")) {
-                let id = document.getElementById('editNoteId').value;
-                largeNotes = largeNotes.filter(n => n.id !== id);
-                localStorage.setItem('myLargeNotebookData', JSON.stringify(largeNotes));
-                
-                backToList();
+            if (newRows.length > 0) {
+                if (confirm(`成功解析 ${newRows.length} 筆資料，是否要覆蓋目前「${currentProject}」的內容？（點擊取消則會附加在現有資料後面）`)) {
+                    projects[currentProject] = newRows;
+                } else {
+                    projects[currentProject] = projects[currentProject].concat(newRows);
+                }
+                saveToStorage();
+                renderTable();
+                alert("匯入完成！");
+            } else {
+                alert("未能正確解析檔案內容，請確認格式是否正確。");
             }
-        }
+            event.target.value = '';
+        };
+        reader.readAsText(file, 'utf-8');
+    }
 
-        renderNoteList();
-    </script>
+    // --- 系統完整備份 (JSON) ---
+    function backupSystem() {
+        let backupData = {
+            projects: projects,
+            headers: projectHeaders,
+            widths: projectWidths
+        };
+        let jsonStr = JSON.stringify(backupData, null, 2);
+        let blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
+        let url = URL.createObjectURL(blob);
+        let a = document.createElement('a');
+        a.href = url;
+        let dateStr = new Date().toISOString().slice(0,10).replace(/-/g,"");
+        a.download = `汰換案系統完整備份_${dateStr}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    // --- 還原備份 ---
+    function restoreSystem(event) {
+        let file = event.target.files[0];
+        if (!file) return;
+        let reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                let parsed = JSON.parse(e.target.result);
+                if (parsed && parsed.projects) {
+                    if (confirm("確定要使用此備份檔案還原系統嗎？這將會覆蓋現有的所有專案與資料。")) {
+                        projects = parsed.projects;
+                        projectHeaders = parsed.headers || {};
+                        projectWidths = parsed.widths || {};
+                        let keys = Object.keys(projects);
+                        currentProject = keys.length > 0 ? keys[0] : "預設專案";
+                        saveToStorage();
+                        renderTabs();
+                        renderTable();
+                        alert("系統還原成功！");
+                    }
+                } else if (typeof parsed === 'object' && parsed !== null) {
+                    if (confirm("確定要使用此備份檔案還原系統嗎？")) {
+                        projects = parsed;
+                        let keys = Object.keys(projects);
+                        currentProject = keys.length > 0 ? keys[0] : "預設專案";
+                        saveToStorage();
+                        renderTabs();
+                        renderTable();
+                        alert("系統還原成功！");
+                    }
+                } else {
+                    alert("備份檔案格式不正確！");
+                }
+            } catch (err) {
+                alert("解析備份檔案失敗：" + err);
+            }
+            event.target.value = '';
+        };
+        reader.readAsText(file, 'utf-8');
+    }
+
+    // --- 恢復預設 ---
+    function resetDefault() {
+        if (confirm("確定要清除所有資料並恢復預設嗎？")) {
+            localStorage.removeItem('replacement_projects');
+            localStorage.removeItem('replacement_current_project');
+            localStorage.removeItem('replacement_headers');
+            localStorage.removeItem('replacement_widths');
+            location.reload();
+        }
+    }
+
+    // 初始化載入
+    renderTabs();
+    renderTable();
+</script>
+
 </body>
 </html>
