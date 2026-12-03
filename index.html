@@ -8,19 +8,27 @@
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: flex; flex-direction: column; padding: 20px; background: #f0f2f5; margin: 0; height: 100vh; box-sizing: border-box; gap: 15px;}
         
         /* 頂部控制列 */
-        .top-bar { display: flex; justify-content: space-between; align-items: center; background: white; padding: 12px 25px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); flex-shrink: 0;}
+        .top-bar { display: flex; justify-content: space-between; align-items: center; background: white; padding: 12px 25px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); flex-shrink: 0; gap: 12px; flex-wrap: wrap;}
+        .title-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
         .app-title { font-size: 20px; font-weight: bold; color: #333; margin: 0; display: flex; align-items: center; gap: 10px;}
+        .sync-badge { font-size: 12px; font-weight: bold; padding: 4px 10px; border-radius: 999px; background: #edf2f7; color: #4a5568; }
+        .sync-badge.synced { background: #def7ec; color: #03543f; }
+        .sync-badge.syncing { background: #e1effe; color: #1e429f; }
+        .sync-badge.warn { background: #fef3c7; color: #92400e; }
+        .sync-badge.error { background: #fde8e8; color: #9b1c1c; }
         
-        .top-controls { display: flex; align-items: center; gap: 15px; }
-        .search-input { width: 250px; padding: 8px 15px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; outline: none;}
+        .top-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .search-input { width: 220px; padding: 8px 15px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; outline: none;}
         .search-input:focus { border-color: #0066cc; box-shadow: 0 0 0 2px rgba(0,102,204,0.1); }
         .btn-new { background: #0066cc; color: white; border: none; padding: 9px 18px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; transition: 0.2s;}
         .btn-new:hover { background: #0052a3; }
 
         /* 雲端備份按鈕 */
-        .sync-controls { display: flex; gap: 8px; padding-right: 15px; border-right: 2px solid #edf2f7; }
+        .sync-controls { display: flex; gap: 8px; padding-right: 12px; border-right: 2px solid #edf2f7; flex-wrap: wrap; }
         .btn-sync { background: #4a5568; color: white; border: none; padding: 8px 12px; border-radius: 6px; font-size: 13px; font-weight: bold; cursor: pointer; transition: 0.2s;}
         .btn-sync:hover { background: #2d3748; }
+        .btn-key { background: #2b6cb0; }
+        .btn-key:hover { background: #2c5282; }
 
         /* 主畫面：左右雙欄 (電腦版預設) */
         .main-container { display: flex; flex-grow: 1; gap: 20px; overflow: hidden; width: 100%; }
@@ -68,12 +76,12 @@
         
         .no-selection-panel { flex-grow: 1; background: white; border-radius: 10px; display: flex; justify-content: center; align-items: center; color: #999; font-size: 18px; border: 1px dashed #ccc;}
 
-        /* 📱 核心修復：手機版 RWD 響應式排版 📱 */
+        /* 📱 手機版 RWD 響應式排版 📱 */
         @media (max-width: 1024px) {
             body { padding: 10px; gap: 10px; height: 100dvh; }
             
-            /* 頂部選單堆疊 */
             .top-bar { flex-direction: column; align-items: stretch; gap: 12px; padding: 15px; }
+            .title-group { justify-content: center; }
             .app-title { justify-content: center; }
             .top-controls { flex-wrap: wrap; justify-content: stretch; gap: 10px;}
             .sync-controls { border-right: none; padding-right: 0; flex-grow: 1; justify-content: space-between; }
@@ -81,34 +89,36 @@
             .search-input { flex-grow: 1; width: 100%; box-sizing: border-box;}
             .btn-new { width: 100%; padding: 12px; font-size: 16px; }
 
-            /* 主畫面邏輯：清單與編輯區互斥切換 */
             .main-container { flex-direction: column; }
             .list-panel { width: 100%; flex-grow: 1; border-radius: 8px; }
             .editor-panel { width: 100%; flex-grow: 1; padding: 15px; border-radius: 8px; box-sizing: border-box;}
-            .no-selection-panel { display: none !important; } /* 手機版不顯示提示畫面 */
+            .no-selection-panel { display: none !important; }
 
-            /* 當處於「編輯模式」時，隱藏清單，顯示編輯區 */
             .main-container.show-editor .list-panel { display: none !important; }
             .main-container:not(.show-editor) .editor-panel { display: none !important; }
 
-            /* 顯示手機版專用返回按鈕 */
             .btn-back { display: inline-block; }
             .editor-info { flex-direction: column; align-items: flex-start; gap: 5px; }
             .editor-info div { display: flex; justify-content: space-between; width: 100%; }
 
-            /* 底部按鈕放大滿版防誤觸 */
             .editor-actions { flex-direction: column; gap: 10px; }
             .action-group-left { width: 100%; flex-direction: column; gap: 10px; }
             .btn-delete, .btn-line, .btn-save { width: 100%; padding: 12px; font-size: 16px; text-align: center; justify-content: center; }
         }
     </style>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 </head>
 <body>
 
     <div class="top-bar">
-        <h1 class="app-title">📓 行動全能筆記本</h1>
+        <div class="title-group">
+            <h1 class="app-title">📓 行動全能筆記本</h1>
+            <span id="syncStatusBadge" class="sync-badge warn">未設定同步金鑰</span>
+        </div>
         <div class="top-controls">
             <div class="sync-controls">
+                <button class="btn-sync btn-key" onclick="configureSyncKey()">🔑 同步金鑰</button>
                 <button class="btn-sync" onclick="exportData()">📤 匯出備份</button>
                 <button class="btn-sync" onclick="document.getElementById('importFile').click()">📥 匯入</button>
                 <input type="file" id="importFile" style="display:none;" onchange="importData(event)" accept=".json">
@@ -156,8 +166,143 @@
     </div>
 
     <script>
-        let largeNotes = JSON.parse(localStorage.getItem('myLargeNotebookData')) || [];
+        // ===== 請填入你的 Firebase Realtime Database 網址 =====
+        const FIREBASE_DATABASE_URL = "請填入你的_FIREBASE_DATABASE_URL";
+        const STORAGE_KEY_NOTES = "myLargeNotebookData";
+        const STORAGE_KEY_SYNC = "myLargeNotebookSyncKey";
+
+        let largeNotes = JSON.parse(localStorage.getItem(STORAGE_KEY_NOTES)) || [];
         let currentActiveId = null;
+        let syncKey = localStorage.getItem(STORAGE_KEY_SYNC) || "";
+        let db = null;
+        let activeRef = null;
+        let isRemoteUpdating = false;
+
+        function setSyncBadge(text, stateClass = "") {
+            const badge = document.getElementById("syncStatusBadge");
+            if (!badge) return;
+            badge.textContent = text;
+            badge.className = `sync-badge ${stateClass}`.trim();
+        }
+
+        function sanitizeKey(rawKey) {
+            // 避免 Firebase 路徑出現非法字元 . $ # [ ] /
+            return rawKey.trim().replace(/[.$#\[\]\/]/g, "_");
+        }
+
+        function initFirebaseSync() {
+            if (!FIREBASE_DATABASE_URL || FIREBASE_DATABASE_URL.includes("請填入你的")) {
+                setSyncBadge("尚未設定資料庫網址", "warn");
+                return;
+            }
+
+            if (!firebase.apps.length) {
+                firebase.initializeApp({ databaseURL: FIREBASE_DATABASE_URL });
+            }
+            db = firebase.database();
+
+            const cleanKey = sanitizeKey(syncKey);
+            if (!cleanKey) {
+                setSyncBadge("僅本機快取（未設金鑰）", "warn");
+                return;
+            }
+
+            if (activeRef) {
+                activeRef.off();
+            }
+
+            setSyncBadge("雲端連線中...", "syncing");
+            activeRef = db.ref(`large-notebook/${cleanKey}`);
+
+            activeRef.on("value", (snapshot) => {
+                const cloudData = snapshot.val();
+                isRemoteUpdating = true;
+
+                if (Array.isArray(cloudData)) {
+                    largeNotes = cloudData;
+                    localStorage.setItem(STORAGE_KEY_NOTES, JSON.stringify(largeNotes));
+                    renderNoteList();
+                    refreshActiveEditorIfOpen();
+                    setSyncBadge("已即時同步", "synced");
+                } else if (cloudData === null) {
+                    // 若雲端尚無資料，且本機已有筆記，則將本機現有資料推送上雲端
+                    if (largeNotes.length > 0) {
+                        activeRef.set(largeNotes)
+                            .then(() => setSyncBadge("已即時同步", "synced"))
+                            .catch(() => setSyncBadge("同步失敗", "error"));
+                    } else {
+                        setSyncBadge("已連線（尚無雲端筆記）", "synced");
+                    }
+                } else if (typeof cloudData === "object") {
+                    largeNotes = Object.values(cloudData);
+                    localStorage.setItem(STORAGE_KEY_NOTES, JSON.stringify(largeNotes));
+                    renderNoteList();
+                    refreshActiveEditorIfOpen();
+                    setSyncBadge("已即時同步", "synced");
+                }
+
+                isRemoteUpdating = false;
+            }, (error) => {
+                console.error("Firebase 監聽錯誤:", error);
+                setSyncBadge("同步異常（沿用本機）", "error");
+            });
+        }
+
+        function configureSyncKey() {
+            const input = prompt(
+                "請輸入你的同步金鑰（另一台裝置輸入相同金鑰即可同步）：\n留空則僅使用本機儲存。",
+                syncKey
+            );
+            if (input === null) return;
+
+            const cleaned = sanitizeKey(input);
+            syncKey = cleaned;
+            if (cleaned) {
+                localStorage.setItem(STORAGE_KEY_SYNC, cleaned);
+            } else {
+                localStorage.removeItem(STORAGE_KEY_SYNC);
+            }
+            initFirebaseSync();
+        }
+
+        function persistNotes(showSavedHintOnId = null) {
+            localStorage.setItem(STORAGE_KEY_NOTES, JSON.stringify(largeNotes));
+            if (!activeRef || isRemoteUpdating) return;
+
+            setSyncBadge("同步中...", "syncing");
+            activeRef.set(largeNotes)
+                .then(() => {
+                    setSyncBadge("已即時同步", "synced");
+                    if (showSavedHintOnId) {
+                        const target = largeNotes.find(n => n.id === showSavedHintOnId);
+                        if (target) {
+                            document.getElementById('infoUpdateDate').innerHTML =
+                                `最後修改：${target.updateDate.replace('<br>', ' ')} <span style="color:green;font-weight:bold;">(已同步 ✓)</span>`;
+                        }
+                    }
+                })
+                .catch((err) => {
+                    console.error("寫入雲端失敗:", err);
+                    setSyncBadge("雲端同步失敗（已存本機）", "error");
+                });
+        }
+
+        function refreshActiveEditorIfOpen() {
+            if (!currentActiveId) return;
+            const note = largeNotes.find(n => n.id === currentActiveId);
+            if (!note) {
+                backToList();
+                return;
+            }
+            const titleEl = document.getElementById('editTitle');
+            const bodyEl = document.getElementById('editBody');
+            if (document.activeElement !== titleEl && document.activeElement !== bodyEl) {
+                titleEl.value = note.title || '';
+                bodyEl.value = note.content || '';
+                document.getElementById('infoCreateDate').innerHTML = `建立於：${note.createDate.replace('<br>', ' ')}`;
+                document.getElementById('infoUpdateDate').innerHTML = `最後修改：${note.updateDate.replace('<br>', ' ')}`;
+            }
+        }
 
         function getFormattedDateTime() {
             let now = new Date();
@@ -177,6 +322,7 @@
             a.href = url;
             a.download = `大螢幕筆記本備份_${new Date().toISOString().slice(0,10)}.json`;
             a.click();
+            URL.revokeObjectURL(url);
         }
 
         function importData(event) {
@@ -189,12 +335,13 @@
                     if (Array.isArray(importedData)) {
                         if (confirm("匯入將會完全覆蓋目前的筆記資料，確定要執行嗎？")) {
                             largeNotes = importedData;
-                            localStorage.setItem('myLargeNotebookData', JSON.stringify(largeNotes));
-                            alert("🎉 資料同步成功！網頁即將重新整理。");
-                            location.reload();
+                            persistNotes();
+                            alert("🎉 資料匯入並同步完成！");
+                            renderNoteList();
                         }
                     } else { alert("檔案格式不符。"); }
                 } catch (err) { alert("讀取失敗，請確認檔案是否毀損。"); }
+                event.target.value = "";
             };
             reader.readAsText(file);
         }
@@ -219,8 +366,8 @@
             let filteredNotes = largeNotes;
             if (searchQuery) {
                 filteredNotes = largeNotes.filter(n => 
-                    n.title.toLowerCase().includes(searchQuery) || 
-                    n.content.toLowerCase().includes(searchQuery)
+                    (n.title || '').toLowerCase().includes(searchQuery) || 
+                    (n.content || '').toLowerCase().includes(searchQuery)
                 );
             }
 
@@ -234,7 +381,7 @@
                 row.className = `note-row ${note.id === currentActiveId ? 'active' : ''}`;
                 row.onclick = () => openNote(note.id);
 
-                let displayTitle = note.title.trim() === '' ? '<i>(未命名筆記)</i>' : note.title;
+                let displayTitle = !note.title || note.title.trim() === '' ? '<i>(未命名筆記)</i>' : note.title;
 
                 row.innerHTML = `
                     <div class="row-date">${note.createDate}</div>
@@ -257,7 +404,7 @@
             };
 
             largeNotes.unshift(newNote); 
-            localStorage.setItem('myLargeNotebookData', JSON.stringify(largeNotes));
+            persistNotes();
             
             openNote(newId); 
             renderNoteList();
@@ -269,10 +416,7 @@
             let note = largeNotes.find(n => n.id === id);
             if (!note) return;
 
-            // 觸發手機版切換畫面邏輯
             document.getElementById('mainContainer').classList.add('show-editor');
-
-            // 電腦版切換面板邏輯
             document.getElementById('noSelectionPanel').style.display = 'none';
             document.getElementById('editorPanel').style.display = 'flex';
 
@@ -285,13 +429,10 @@
             renderNoteList(); 
         }
 
-        // 手機版專用的「返回清單」功能
         function backToList() {
-            // 取消手機版的編輯模式
             document.getElementById('mainContainer').classList.remove('show-editor');
             currentActiveId = null;
             
-            // 將電腦版的面板重置為未選擇狀態
             document.getElementById('editorPanel').style.display = 'none';
             document.getElementById('noSelectionPanel').style.display = 'flex';
             
@@ -309,12 +450,10 @@
                 largeNotes[noteIndex].content = content;
                 largeNotes[noteIndex].updateDate = getFormattedDateTime();
                 
-                localStorage.setItem('myLargeNotebookData', JSON.stringify(largeNotes));
-                
+                persistNotes(id);
                 document.getElementById('infoUpdateDate').innerHTML = `最後修改：${largeNotes[noteIndex].updateDate.replace('<br>', ' ')} <span style="color:green;font-weight:bold;">(已儲存 ✓)</span>`;
                 renderNoteList();
                 
-                // 如果是手機版，存檔後自動退回清單會更符合 App 邏輯
                 if (window.innerWidth <= 1024) {
                     alert("筆記已儲存！");
                     backToList();
@@ -326,14 +465,13 @@
             if (confirm("確定要永久刪除這篇筆記嗎？")) {
                 let id = document.getElementById('editNoteId').value;
                 largeNotes = largeNotes.filter(n => n.id !== id);
-                localStorage.setItem('myLargeNotebookData', JSON.stringify(largeNotes));
-                
-                // 刪除後執行返回清單動作
+                persistNotes();
                 backToList();
             }
         }
 
         renderNoteList();
+        initFirebaseSync();
     </script>
 </body>
 </html>
