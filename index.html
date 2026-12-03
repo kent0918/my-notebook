@@ -16,6 +16,7 @@
         .sync-badge.syncing { background: #e1effe; color: #1e429f; }
         .sync-badge.warn { background: #fef3c7; color: #92400e; }
         .sync-badge.error { background: #fde8e8; color: #9b1c1c; }
+        .user-info { font-size: 13px; color: #4a5568; font-weight: 600; }
         
         .top-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
         .search-input { width: 220px; padding: 8px 15px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; outline: none;}
@@ -23,12 +24,14 @@
         .btn-new { background: #0066cc; color: white; border: none; padding: 9px 18px; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; transition: 0.2s;}
         .btn-new:hover { background: #0052a3; }
 
-        /* 雲端備份按鈕 */
+        /* 雲端同步與備份按鈕 */
         .sync-controls { display: flex; gap: 8px; padding-right: 12px; border-right: 2px solid #edf2f7; flex-wrap: wrap; }
         .btn-sync { background: #4a5568; color: white; border: none; padding: 8px 12px; border-radius: 6px; font-size: 13px; font-weight: bold; cursor: pointer; transition: 0.2s;}
         .btn-sync:hover { background: #2d3748; }
-        .btn-key { background: #2b6cb0; }
-        .btn-key:hover { background: #2c5282; }
+        .btn-google { background: #2563eb; }
+        .btn-google:hover { background: #1d4ed8; }
+        .btn-logout { background: #e53e3e; }
+        .btn-logout:hover { background: #c53030; }
 
         /* 主畫面：左右雙欄 (電腦版預設) */
         .main-container { display: flex; flex-grow: 1; gap: 20px; overflow: hidden; width: 100%; }
@@ -107,6 +110,7 @@
         }
     </style>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 </head>
 <body>
@@ -114,11 +118,13 @@
     <div class="top-bar">
         <div class="title-group">
             <h1 class="app-title">📓 行動全能筆記本</h1>
-            <span id="syncStatusBadge" class="sync-badge warn">未設定同步金鑰</span>
+            <span id="syncStatusBadge" class="sync-badge warn">未登入（僅本機）</span>
+            <span id="userDisplay" class="user-info"></span>
         </div>
         <div class="top-controls">
             <div class="sync-controls">
-                <button class="btn-sync btn-key" onclick="configureSyncKey()">🔑 同步金鑰</button>
+                <button id="btnGoogleLogin" class="btn-sync btn-google" onclick="loginWithGoogle()">🔐 Google 登入</button>
+                <button id="btnLogout" class="btn-sync btn-logout" onclick="logoutGoogle()" style="display:none;">登出</button>
                 <button class="btn-sync" onclick="exportData()">📤 匯出備份</button>
                 <button class="btn-sync" onclick="document.getElementById('importFile').click()">📥 匯入</button>
                 <input type="file" id="importFile" style="display:none;" onchange="importData(event)" accept=".json">
@@ -169,13 +175,13 @@
         // ===== Firebase Realtime Database 網址 =====
         const FIREBASE_DATABASE_URL = "https://kent-workspace-default-rtdb.firebaseio.com";
         const STORAGE_KEY_NOTES = "myLargeNotebookData";
-        const STORAGE_KEY_SYNC = "myLargeNotebookSyncKey";
 
         let largeNotes = JSON.parse(localStorage.getItem(STORAGE_KEY_NOTES)) || [];
         let currentActiveId = null;
-        let syncKey = localStorage.getItem(STORAGE_KEY_SYNC) || "";
+        let currentUser = null;
         let db = null;
-        let activeRef = null;
+        let auth = null;
+        let userNotesRef = null;
         let isRemoteUpdating = false;
 
         function setSyncBadge(text, stateClass = "") {
@@ -185,35 +191,37 @@
             badge.className = `sync-badge ${stateClass}`.trim();
         }
 
-        function sanitizeKey(rawKey) {
-            return rawKey.trim().replace(/[.$#\[\]\/]/g, "_");
+        function updateAuthUI(user) {
+            const loginBtn = document.getElementById("btnGoogleLogin");
+            const logoutBtn = document.getElementById("btnLogout");
+            const userDisplay = document.getElementById("userDisplay");
+
+            if (user) {
+                loginBtn.style.display = "none";
+                logoutBtn.style.display = "inline-block";
+                userDisplay.textContent = user.displayName || user.email || user.uid;
+            } else {
+                loginBtn.style.display = "inline-block";
+                logoutBtn.style.display = "none";
+                userDisplay.textContent = "";
+            }
         }
 
-        function initFirebaseSync() {
-            if (!FIREBASE_DATABASE_URL || FIREBASE_DATABASE_URL.includes("請填入你的")) {
-                setSyncBadge("尚未設定資料庫網址", "warn");
-                return;
+        function detachUserListener() {
+            if (userNotesRef) {
+                userNotesRef.off();
+                userNotesRef = null;
             }
+        }
 
-            if (!firebase.apps.length) {
-                firebase.initializeApp({ databaseURL: FIREBASE_DATABASE_URL });
-            }
-            db = firebase.database();
+        function bindUserCloudSync(user) {
+            detachUserListener();
+            if (!db || !user) return;
 
-            const cleanKey = sanitizeKey(syncKey);
-            if (!cleanKey) {
-                setSyncBadge("僅本機快取（未設金鑰）", "warn");
-                return;
-            }
+            setSyncBadge("雲端同步中...", "syncing");
+            userNotesRef = db.ref(`large-notebook/${user.uid}`);
 
-            if (activeRef) {
-                activeRef.off();
-            }
-
-            setSyncBadge("雲端連線中...", "syncing");
-            activeRef = db.ref(`large-notebook/${cleanKey}`);
-
-            activeRef.on("value", (snapshot) => {
+            userNotesRef.on("value", (snapshot) => {
                 const cloudData = snapshot.val();
                 isRemoteUpdating = true;
 
@@ -225,11 +233,14 @@
                     setSyncBadge("已即時同步", "synced");
                 } else if (cloudData === null) {
                     if (largeNotes.length > 0) {
-                        activeRef.set(largeNotes)
+                        userNotesRef.set(largeNotes)
                             .then(() => setSyncBadge("已即時同步", "synced"))
-                            .catch(() => setSyncBadge("同步失敗", "error"));
+                            .catch((err) => {
+                                console.error("初始上傳失敗:", err);
+                                setSyncBadge("同步失敗", "error");
+                            });
                     } else {
-                        setSyncBadge("已連線（尚無雲端筆記）", "synced");
+                        setSyncBadge("已即時同步（尚無雲端筆記）", "synced");
                     }
                 } else if (typeof cloudData === "object") {
                     largeNotes = Object.values(cloudData);
@@ -246,29 +257,71 @@
             });
         }
 
-        function configureSyncKey() {
-            const input = prompt(
-                "請輸入你的同步金鑰（另一台裝置輸入相同金鑰即可同步）：\n留空則僅使用本機儲存。",
-                syncKey
-            );
-            if (input === null) return;
-
-            const cleaned = sanitizeKey(input);
-            syncKey = cleaned;
-            if (cleaned) {
-                localStorage.setItem(STORAGE_KEY_SYNC, cleaned);
-            } else {
-                localStorage.removeItem(STORAGE_KEY_SYNC);
+        function initFirebaseAuthAndSync() {
+            if (!FIREBASE_DATABASE_URL || FIREBASE_DATABASE_URL.includes("請填入你的")) {
+                setSyncBadge("尚未設定資料庫網址", "warn");
+                return;
             }
-            initFirebaseSync();
+
+            if (!firebase.apps.length) {
+                firebase.initializeApp({ databaseURL: FIREBASE_DATABASE_URL });
+            }
+
+            auth = firebase.auth();
+            db = firebase.database();
+
+            auth.onAuthStateChanged((user) => {
+                currentUser = user;
+                updateAuthUI(user);
+
+                if (user) {
+                    bindUserCloudSync(user);
+                } else {
+                    detachUserListener();
+                    setSyncBadge("未登入（僅本機）", "warn");
+                }
+            }, (error) => {
+                console.error("登入狀態監聽失敗:", error);
+                setSyncBadge("驗證狀態異常", "error");
+            });
+        }
+
+        async function loginWithGoogle() {
+            if (!auth) {
+                alert("Firebase 尚未初始化完成，請稍後再試。");
+                return;
+            }
+            const provider = new firebase.auth.GoogleAuthProvider();
+            try {
+                setSyncBadge("登入處理中...", "syncing");
+                await auth.signInWithPopup(provider);
+            } catch (error) {
+                console.error("Google 登入失敗:", error);
+                setSyncBadge("登入失敗（沿用本機）", "error");
+                alert("Google 登入失敗：" + (error.message || error.code));
+            }
+        }
+
+        async function logoutGoogle() {
+            if (!auth) return;
+            try {
+                detachUserListener();
+                await auth.signOut();
+                currentUser = null;
+                updateAuthUI(null);
+                setSyncBadge("未登入（僅本機）", "warn");
+            } catch (error) {
+                console.error("登出失敗:", error);
+                alert("登出失敗：" + (error.message || error.code));
+            }
         }
 
         function persistNotes(showSavedHintOnId = null) {
             localStorage.setItem(STORAGE_KEY_NOTES, JSON.stringify(largeNotes));
-            if (!activeRef || isRemoteUpdating) return;
+            if (!currentUser || !userNotesRef || isRemoteUpdating) return;
 
             setSyncBadge("同步中...", "syncing");
-            activeRef.set(largeNotes)
+            userNotesRef.set(largeNotes)
                 .then(() => {
                     setSyncBadge("已即時同步", "synced");
                     if (showSavedHintOnId) {
@@ -334,7 +387,7 @@
                         if (confirm("匯入將會完全覆蓋目前的筆記資料，確定要執行嗎？")) {
                             largeNotes = importedData;
                             persistNotes();
-                            alert("🎉 資料匯入並同步完成！");
+                            alert("🎉 資料匯入完成！");
                             renderNoteList();
                         }
                     } else { alert("檔案格式不符。"); }
@@ -469,7 +522,7 @@
         }
 
         renderNoteList();
-        initFirebaseSync();
+        initFirebaseAuthAndSync();
     </script>
 </body>
 </html>
