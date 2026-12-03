@@ -2,7 +2,8 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <title>汰換案施工表管理系統 (單機版)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>汰換案施工表管理系統 (Google 帳號雲端同步版)</title>
     <style>
         :root {
             --primary-color: #3b82f6;
@@ -27,11 +28,64 @@
             border-radius: 12px;
             box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
         }
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
         h2 {
-            margin-top: 0;
+            margin: 0;
             color: #0f172a;
             font-size: 1.5rem;
-            margin-bottom: 20px;
+        }
+        /* Google 帳號同步狀態列 */
+        .auth-panel {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            padding: 8px 14px;
+            border-radius: 10px;
+        }
+        .user-info {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            color: #0f172a;
+            font-weight: 500;
+        }
+        .user-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1px solid #cbd5e1;
+        }
+        .sync-badge {
+            font-size: 0.8rem;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            color: #334155;
+            font-weight: 500;
+        }
+        .sync-badge.synced {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .sync-badge.syncing {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+        .sync-badge.error {
+            background: #fee2e2;
+            color: #991b1b;
         }
         /* 專案頁籤樣式 */
         .tab-container {
@@ -72,7 +126,7 @@
             border-radius: 50%;
         }
         .project-tab .close-btn:hover {
-            background-color: rgba(0,0,0,0.1);
+            background-color: rgba(0,0,0,0.15);
         }
         .add-tab-btn {
             padding: 8px 14px;
@@ -123,6 +177,12 @@
             transition: opacity 0.2s;
         }
         button.btn:hover { opacity: 0.9; }
+        .btn-google { background-color: #0f172a; }
+        .btn-outline {
+            background-color: #ffffff;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+        }
         .btn-primary { background-color: #3b82f6; }
         .btn-success { background-color: #10b981; }
         .btn-secondary { background-color: #64748b; }
@@ -139,10 +199,10 @@
             border-collapse: collapse;
             text-align: left;
             font-size: 0.9rem;
-            table-layout: fixed; /* 啟用固定表格佈局以支援自訂寬度 */
+            table-layout: fixed;
         }
         th, td {
-            padding: 8px 10px; /* 縮小內距讓間距更緊湊或寬鬆可調 */
+            padding: 8px 10px;
             border-bottom: 1px solid var(--border-color);
             overflow: hidden;
             text-overflow: ellipsis;
@@ -168,7 +228,6 @@
             margin-left: 4px;
             font-weight: normal;
         }
-        /* 欄寬調整拖曳把手 */
         .resizer {
             position: absolute;
             right: 0;
@@ -209,7 +268,20 @@
 <body>
 
 <div class="container">
-    <h2>汰換案施工表管理系統 (單機版)</h2>
+    <div class="header-bar">
+        <h2>汰換案施工表管理系統</h2>
+
+        <!-- Google 帳號登入與雲端同步列 -->
+        <div class="auth-panel">
+            <span id="syncStatus" class="sync-badge">本機模式</span>
+            <div id="userInfo" class="user-info" style="display: none;">
+                <img id="userAvatar" class="user-avatar" src="" alt="頭像" referrerpolicy="no-referrer">
+                <span id="userName"></span>
+            </div>
+            <button id="googleLoginBtn" class="btn btn-google" onclick="loginWithGoogle()">🔐 Google 帳號同步</button>
+            <button id="googleLogoutBtn" class="btn btn-outline" style="display: none;" onclick="logoutGoogle()">登出</button>
+        </div>
+    </div>
 
     <!-- 左上方專案頁籤列 -->
     <div class="tab-container" id="projectTabs">
@@ -225,13 +297,13 @@
             <button class="btn btn-primary" onclick="addRow()">＋ 新增一筆</button>
             <button class="btn btn-success" onclick="document.getElementById('excelFileInput').click()">📥 匯入 Excel 檔</button>
             <input type="file" id="excelFileInput" style="display:none" accept=".csv, .txt" onchange="importExcel(event)">
-            
+
             <button class="btn btn-secondary" onclick="exportExcel()">📤 匯出 Excel</button>
             <button class="btn btn-purple" onclick="backupSystem()">💾 系統完整備份</button>
-            
+
             <button class="btn btn-warning" onclick="document.getElementById('backupFileInput').click()">📂 還原備份</button>
             <input type="file" id="backupFileInput" style="display:none" accept=".json" onchange="restoreSystem(event)">
-            
+
             <button class="btn btn-danger" onclick="resetDefault()">恢復預設</button>
         </div>
     </div>
@@ -254,23 +326,114 @@
     </div>
 </div>
 
-<script>
-    let defaultHeaders = ["日期", "編號", "院區", "單位", "項目", "條", "網段", "panel", "備註"];
-    // 預設欄寬（像素）
-    let defaultWidths = [110, 80, 150, 220, 100, 70, 90, 80, 200, 80];
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+        getAuth,
+        GoogleAuthProvider,
+        signInWithPopup,
+        signOut,
+        onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+        getDatabase,
+        ref,
+        set,
+        get,
+        onValue,
+        off
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyChua6Tudk8LIckZ7mn03RXnAT83BanzTY",
+        authDomain: "kent-workspace.firebaseapp.com",
+        databaseURL: "https://kent-workspace-default-rtdb.firebaseio.com",
+        projectId: "kent-workspace",
+        storageBucket: "kent-workspace.firebasestorage.app",
+        messagingSenderId: "309441104197",
+        appId: "1:309441104197:web:a386212205c7b14a69d62c",
+        measurementId: "G-G5DBDE2989"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+    const googleProvider = new GoogleAuthProvider();
+
+    const defaultHeaders = ["日期", "編號", "院區", "單位", "項目", "條", "網段", "panel", "備註"];
+    const defaultWidths = [110, 80, 150, 220, 100, 70, 90, 80, 200];
+    const rowKeys = ['date', 'no', 'area', 'unit', 'item', 'strip', 'subnet', 'panel', 'note'];
+
+    function normalizeProjectsMap(rawProjects) {
+        if (!rawProjects || typeof rawProjects !== "object") {
+            return {
+                "管道間工程": [
+                    { date: "20261014", no: "A76", area: "", unit: "", item: "新增", strip: "1", subnet: "HIS", panel: "1", note: "" }
+                ]
+            };
+        }
+        const normalized = {};
+        for (const [projName, rows] of Object.entries(rawProjects)) {
+            if (Array.isArray(rows)) {
+                normalized[projName] = rows.filter(Boolean).map(r => {
+                    const obj = {};
+                    rowKeys.forEach(k => { obj[k] = r[k] ?? ""; });
+                    return obj;
+                });
+            } else if (rows && typeof rows === "object") {
+                normalized[projName] = Object.values(rows).filter(Boolean).map(r => {
+                    const obj = {};
+                    rowKeys.forEach(k => { obj[k] = r[k] ?? ""; });
+                    return obj;
+                });
+            } else {
+                normalized[projName] = [];
+            }
+        }
+        if (Object.keys(normalized).length === 0) {
+            normalized["預設專案"] = [];
+        }
+        return normalized;
+    }
 
     let projectHeaders = JSON.parse(localStorage.getItem('replacement_headers')) || {};
     let projectWidths = JSON.parse(localStorage.getItem('replacement_widths')) || {};
-
-    let projects = JSON.parse(localStorage.getItem('replacement_projects')) || {
-        "管道間工程": [
-            {date: "20261014", no: "A76", area: "", unit: "", item: "新增", strip: "1", subnet: "HIS", panel: "1", note: ""}
-        ]
-    };
-
-    let currentProject = localStorage.getItem('replacement_current_project') || Object.keys(projects)[0] || "管道間工程";
+    let projects = normalizeProjectsMap(JSON.parse(localStorage.getItem('replacement_projects')));
+    let currentProject = localStorage.getItem('replacement_current_project') || Object.keys(projects)[0];
     if (!projects[currentProject]) {
         currentProject = Object.keys(projects)[0];
+    }
+
+    let currentUser = null;
+    let cloudRef = null;
+    let isApplyingRemoteData = false;
+
+    function setSyncStatus(text, stateClass = "") {
+        const badge = document.getElementById("syncStatus");
+        badge.textContent = text;
+        badge.className = "sync-badge" + (stateClass ? ` ${stateClass}` : "");
+    }
+
+    function updateAuthUI(user) {
+        const userInfo = document.getElementById("userInfo");
+        const userAvatar = document.getElementById("userAvatar");
+        const userName = document.getElementById("userName");
+        const loginBtn = document.getElementById("googleLoginBtn");
+        const logoutBtn = document.getElementById("googleLogoutBtn");
+
+        if (user) {
+            userInfo.style.display = "inline-flex";
+            userAvatar.src = user.photoURL || "";
+            userAvatar.style.display = user.photoURL ? "inline-block" : "none";
+            userName.textContent = user.displayName || user.email || "Google 使用者";
+            loginBtn.style.display = "none";
+            logoutBtn.style.display = "inline-flex";
+        } else {
+            userInfo.style.display = "none";
+            loginBtn.style.display = "inline-flex";
+            logoutBtn.style.display = "none";
+            setSyncStatus("本機模式");
+        }
     }
 
     function getHeaders() {
@@ -281,41 +444,140 @@
         return projectWidths[currentProject] || [...defaultWidths];
     }
 
-    function saveToStorage() {
+    function saveLocal() {
         localStorage.setItem('replacement_projects', JSON.stringify(projects));
         localStorage.setItem('replacement_current_project', currentProject);
         localStorage.setItem('replacement_headers', JSON.stringify(projectHeaders));
         localStorage.setItem('replacement_widths', JSON.stringify(projectWidths));
     }
 
+    async function pushToCloud() {
+        if (!currentUser || !cloudRef || isApplyingRemoteData) return;
+        try {
+            setSyncStatus("雲端同步中...", "syncing");
+            await set(cloudRef, {
+                projects,
+                currentProject,
+                headers: projectHeaders,
+                widths: projectWidths,
+                updatedAt: Date.now(),
+                updatedBy: currentUser.email || currentUser.uid
+            });
+            setSyncStatus("已同步至 Google 帳號", "synced");
+        } catch (err) {
+            console.error("雲端同步失敗:", err);
+            setSyncStatus("同步失敗", "error");
+        }
+    }
+
+    function saveAll() {
+        saveLocal();
+        pushToCloud();
+    }
+
+    function applyCloudPayload(payload) {
+        isApplyingRemoteData = true;
+        try {
+            projects = normalizeProjectsMap(payload.projects);
+            projectHeaders = payload.headers && typeof payload.headers === "object" ? payload.headers : {};
+            projectWidths = payload.widths && typeof payload.widths === "object" ? payload.widths : {};
+            const keys = Object.keys(projects);
+            currentProject = (payload.currentProject && projects[payload.currentProject])
+                ? payload.currentProject
+                : keys[0];
+            saveLocal();
+            renderTabs();
+            renderTable();
+            setSyncStatus("已同步至 Google 帳號", "synced");
+        } finally {
+            isApplyingRemoteData = false;
+        }
+    }
+
+    function attachRealtimeListener(user) {
+        if (cloudRef) {
+            off(cloudRef);
+        }
+        cloudRef = ref(db, `users/${user.uid}/replacement_system`);
+
+        onValue(cloudRef, async (snapshot) => {
+            if (isApplyingRemoteData) return;
+            if (snapshot.exists()) {
+                applyCloudPayload(snapshot.val());
+            } else {
+                // 雲端尚無資料時，將目前本機資料上傳初始化
+                await pushToCloud();
+            }
+        }, (err) => {
+            console.error("監聽雲端資料錯誤:", err);
+            setSyncStatus("連線異常", "error");
+        });
+    }
+
+    window.loginWithGoogle = async function () {
+        try {
+            setSyncStatus("登入中...", "syncing");
+            await signInWithPopup(auth, googleProvider);
+        } catch (err) {
+            console.error("Google 登入失敗:", err);
+            setSyncStatus("登入取消或失敗", "error");
+            alert("Google 登入失敗：" + (err.message || err));
+        }
+    };
+
+    window.logoutGoogle = async function () {
+        try {
+            if (cloudRef) {
+                off(cloudRef);
+                cloudRef = null;
+            }
+            await signOut(auth);
+        } catch (err) {
+            alert("登出失敗：" + (err.message || err));
+        }
+    };
+
+    onAuthStateChanged(auth, (user) => {
+        currentUser = user;
+        updateAuthUI(user);
+        if (user) {
+            attachRealtimeListener(user);
+        } else if (cloudRef) {
+            off(cloudRef);
+            cloudRef = null;
+        }
+    });
+
     // 渲染頁籤
-    function renderTabs() {
+    window.renderTabs = function () {
         const container = document.getElementById('projectTabs');
         let html = '';
-        for (let projName in projects) {
-            let activeClass = (projName === currentProject) ? 'active' : '';
-            let closeBtn = Object.keys(projects).length > 1 ? `<span class="close-btn" onclick="event.stopPropagation(); deleteProject('${projName}')">&times;</span>` : '';
-            html += `<div class="project-tab ${activeClass}" onclick="switchProject('${projName}')">
+        const projNames = Object.keys(projects);
+        for (const projName of projNames) {
+            const activeClass = (projName === currentProject) ? 'active' : '';
+            const closeBtn = projNames.length > 1
+                ? `<span class="close-btn" onclick="event.stopPropagation(); deleteProject('${projName.replace(/'/g, "\\'")}')">&times;</span>`
+                : '';
+            html += `<div class="project-tab ${activeClass}" onclick="switchProject('${projName.replace(/'/g, "\\'")}')">
                         ${projName} ${closeBtn}
                      </div>`;
         }
         html += `<button class="add-tab-btn" onclick="addNewProject()">＋ 新增專案</button>`;
         container.innerHTML = html;
-    }
+    };
 
-    // 切換專案
-    function switchProject(projName) {
+    window.switchProject = function (projName) {
         currentProject = projName;
-        saveToStorage();
+        saveAll();
         renderTabs();
         renderTable();
-    }
+    };
 
-    // 新增專案
-    function addNewProject() {
+    window.addNewProject = function () {
         let projName = prompt("請輸入新專案名稱（例如：第一期、第二期）：");
         if (!projName) return;
         projName = projName.trim();
+        if (!projName) return;
         if (projects[projName]) {
             alert("此專案名稱已存在！");
             return;
@@ -324,60 +586,55 @@
         projectHeaders[projName] = [...defaultHeaders];
         projectWidths[projName] = [...defaultWidths];
         currentProject = projName;
-        saveToStorage();
+        saveAll();
         renderTabs();
         renderTable();
-    }
+    };
 
-    // 刪除專案
-    function deleteProject(projName) {
+    window.deleteProject = function (projName) {
         if (confirm(`確定要刪除專案「${projName}」及其所有資料嗎？`)) {
             delete projects[projName];
             delete projectHeaders[projName];
             delete projectWidths[projName];
-            let keys = Object.keys(projects);
+            const keys = Object.keys(projects);
             if (keys.length > 0) {
                 currentProject = keys[0];
             } else {
                 projects["預設專案"] = [];
                 currentProject = "預設專案";
             }
-            saveToStorage();
+            saveAll();
             renderTabs();
             renderTable();
         }
-    }
+    };
 
-    // 修改欄位標題
-    function editHeader(index) {
-        let headers = getHeaders();
-        let currentTitle = headers[index];
-        let newTitle = prompt(`請輸入新的欄位名稱（原名稱：${currentTitle}）：`, currentTitle);
+    window.editHeader = function (index) {
+        const headers = [...getHeaders()];
+        const currentTitle = headers[index];
+        const newTitle = prompt(`請輸入新的欄位名稱（原名稱：${currentTitle}）：`, currentTitle);
         if (newTitle === null) return;
-        newTitle = newTitle.trim();
-        if (!newTitle) {
+        const trimmed = newTitle.trim();
+        if (!trimmed) {
             alert("欄位名稱不能為空！");
             return;
         }
-        headers[index] = newTitle;
+        headers[index] = trimmed;
         projectHeaders[currentProject] = headers;
-        saveToStorage();
+        saveAll();
         renderTable();
-    }
+    };
 
-    // 渲染表格
-    function renderTable() {
-        let headers = getHeaders();
-        let widths = getWidths();
-        
-        // 1. 設定欄寬群組 (<colgroup>)
+    window.renderTable = function () {
+        const headers = getHeaders();
+        const widths = getWidths();
+
         let colgroupHtml = '';
         widths.forEach(w => {
             colgroupHtml += `<col style="width: ${w}px;">`;
         });
         document.getElementById('tableColgroup').innerHTML = colgroupHtml;
 
-        // 2. 渲染表頭（含拖曳寬度把手）
         let headerHtml = '';
         headers.forEach((h, idx) => {
             headerHtml += `<th>
@@ -388,7 +645,6 @@
         headerHtml += `<th>操作</th>`;
         document.getElementById('tableHeaderRow').innerHTML = headerHtml;
 
-        // 3. 渲染內容
         const tbody = document.getElementById('tableBody');
         const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
         let data = projects[currentProject] || [];
@@ -404,37 +660,35 @@
             return;
         }
 
-        let keys = ['date', 'no', 'area', 'unit', 'item', 'strip', 'subnet', 'panel', 'note'];
         let html = '';
         data.forEach((row) => {
-            let realIndex = projects[currentProject].indexOf(row);
+            const realIndex = projects[currentProject].indexOf(row);
             html += `<tr>`;
-            keys.forEach((key) => {
-                html += `<td><input type="text" class="table-input" value="${row[key] || ''}" onchange="updateData(${realIndex}, '${key}', this.value)"></td>`;
+            rowKeys.forEach((key) => {
+                const safeVal = String(row[key] ?? '').replace(/"/g, '&quot;');
+                html += `<td><input type="text" class="table-input" value="${safeVal}" onchange="updateData(${realIndex}, '${key}', this.value)"></td>`;
             });
             html += `<td><button class="btn btn-danger" style="padding: 4px 8px; font-size: 0.8rem;" onclick="deleteRow(${realIndex})">刪除</button></td>`;
             html += `</tr>`;
         });
         tbody.innerHTML = html;
-    }
+    };
 
-    // 滑鼠拖曳調整欄寬功能
-    function initResize(e, index) {
+    window.initResize = function (e, index) {
         e.stopPropagation();
-        let th = e.target.parentElement;
+        const th = e.target.parentElement;
         th.classList.add('resizing');
-        let startX = e.clientX;
-        let startWidth = th.offsetWidth;
+        const startX = e.clientX;
+        const startWidth = th.offsetWidth;
 
         function onMouseMove(event) {
             let newWidth = startWidth + (event.clientX - startX);
-            if (newWidth < 50) newWidth = 50; // 最小寬度限制
-            let widths = getWidths();
+            if (newWidth < 50) newWidth = 50;
+            const widths = [...getWidths()];
             widths[index] = newWidth;
             projectWidths[currentProject] = widths;
-            
-            // 即時更新 colgroup
-            let cols = document.querySelectorAll('#tableColgroup col');
+
+            const cols = document.querySelectorAll('#tableColgroup col');
             if (cols[index]) {
                 cols[index].style.width = newWidth + 'px';
             }
@@ -444,17 +698,17 @@
             th.classList.remove('resizing');
             window.removeEventListener('mousemove', onMouseMove);
             window.removeEventListener('mouseup', onMouseUp);
-            saveToStorage();
+            saveAll();
         }
 
         window.addEventListener('mousemove', onMouseMove);
         window.addEventListener('mouseup', onMouseUp);
-    }
+    };
 
-    // 新增一筆資料
-    function addRow() {
+    window.addRow = function () {
+        if (!projects[currentProject]) projects[currentProject] = [];
         projects[currentProject].push({
-            date: new Date().toISOString().slice(0,10).replace(/-/g,""),
+            date: new Date().toISOString().slice(0, 10).replace(/-/g, ""),
             no: "A" + (projects[currentProject].length + 1),
             area: "",
             unit: "",
@@ -464,71 +718,67 @@
             panel: "1",
             note: ""
         });
-        saveToStorage();
+        saveAll();
         renderTable();
-    }
+    };
 
-    // 更新資料欄位
-    function updateData(index, field, value) {
+    window.updateData = function (index, field, value) {
+        if (!projects[currentProject] || !projects[currentProject][index]) return;
         projects[currentProject][index][field] = value;
-        saveToStorage();
-    }
+        saveAll();
+    };
 
-    // 刪除單筆資料
-    function deleteRow(index) {
+    window.deleteRow = function (index) {
+        if (!projects[currentProject]) return;
         projects[currentProject].splice(index, 1);
-        saveToStorage();
+        saveAll();
         renderTable();
-    }
+    };
 
-    // --- 匯出 Excel (CSV格式) ---
-    function exportExcel() {
-        let data = projects[currentProject] || [];
-        let headers = getHeaders();
+    window.exportExcel = function () {
+        const data = projects[currentProject] || [];
+        const headers = getHeaders();
         if (data.length === 0) {
             alert("目前此專案沒有資料可供匯出！");
             return;
         }
         let csvContent = "\uFEFF" + headers.join(",") + "\n";
-        let keys = ['date', 'no', 'area', 'unit', 'item', 'strip', 'subnet', 'panel', 'note'];
         data.forEach(row => {
-            let line = keys.map(k => `"${row[k] || ''}"`).join(",");
+            const line = rowKeys.map(k => `"${String(row[k] || '').replace(/"/g, '""')}"`).join(",");
             csvContent += line + "\n";
         });
 
-        let blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        let url = URL.createObjectURL(blob);
-        let a = document.createElement('a');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
         a.href = url;
         a.download = `${currentProject}_施工表.csv`;
         a.click();
         URL.revokeObjectURL(url);
-    }
+    };
 
-    // --- 匯入 Excel ---
-    function importExcel(event) {
-        let file = event.target.files[0];
+    window.importExcel = function (event) {
+        const file = event.target.files[0];
         if (!file) return;
-        let reader = new FileReader();
-        reader.onload = function(e) {
-            let text = e.target.result;
-            let lines = text.split(/\r\n|\n/);
-            let newRows = [];
-            let keys = ['date', 'no', 'area', 'unit', 'item', 'strip', 'subnet', 'panel', 'note'];
-            
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            const text = e.target.result;
+            const lines = text.split(/\r\n|\n/);
+            const newRows = [];
+
             let startIndex = 0;
             if (lines.length > 0 && (lines[0].includes('日期') || lines[0].includes('編號'))) {
                 startIndex = 1;
             }
 
             for (let i = startIndex; i < lines.length; i++) {
-                let line = lines[i].trim();
+                const line = lines[i].trim();
                 if (!line) continue;
-                let cols = line.split(',');
-                let cleanCols = cols.map(c => c.replace(/^["']|["']$/g, '').trim());
+                const cols = line.split(',');
+                const cleanCols = cols.map(c => c.replace(/^["']|["']$/g, '').trim());
                 if (cleanCols.length >= 8) {
-                    let rowObj = {};
-                    keys.forEach((k, idx) => {
+                    const rowObj = {};
+                    rowKeys.forEach((k, idx) => {
                         rowObj[k] = cleanCols[idx] || '';
                     });
                     newRows.push(rowObj);
@@ -539,9 +789,9 @@
                 if (confirm(`成功解析 ${newRows.length} 筆資料，是否要覆蓋目前「${currentProject}」的內容？（點擊取消則會附加在現有資料後面）`)) {
                     projects[currentProject] = newRows;
                 } else {
-                    projects[currentProject] = projects[currentProject].concat(newRows);
+                    projects[currentProject] = (projects[currentProject] || []).concat(newRows);
                 }
-                saveToStorage();
+                saveAll();
                 renderTable();
                 alert("匯入完成！");
             } else {
@@ -550,52 +800,52 @@
             event.target.value = '';
         };
         reader.readAsText(file, 'utf-8');
-    }
+    };
 
-    // --- 系統完整備份 (JSON) ---
-    function backupSystem() {
-        let backupData = {
-            projects: projects,
+    window.backupSystem = function () {
+        const backupData = {
+            projects,
+            currentProject,
             headers: projectHeaders,
             widths: projectWidths
         };
-        let jsonStr = JSON.stringify(backupData, null, 2);
-        let blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
-        let url = URL.createObjectURL(blob);
-        let a = document.createElement('a');
+        const jsonStr = JSON.stringify(backupData, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
         a.href = url;
-        let dateStr = new Date().toISOString().slice(0,10).replace(/-/g,"");
+        const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
         a.download = `汰換案系統完整備份_${dateStr}.json`;
         a.click();
         URL.revokeObjectURL(url);
-    }
+    };
 
-    // --- 還原備份 ---
-    function restoreSystem(event) {
-        let file = event.target.files[0];
+    window.restoreSystem = function (event) {
+        const file = event.target.files[0];
         if (!file) return;
-        let reader = new FileReader();
-        reader.onload = function(e) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
             try {
-                let parsed = JSON.parse(e.target.result);
+                const parsed = JSON.parse(e.target.result);
                 if (parsed && parsed.projects) {
                     if (confirm("確定要使用此備份檔案還原系統嗎？這將會覆蓋現有的所有專案與資料。")) {
-                        projects = parsed.projects;
+                        projects = normalizeProjectsMap(parsed.projects);
                         projectHeaders = parsed.headers || {};
                         projectWidths = parsed.widths || {};
-                        let keys = Object.keys(projects);
-                        currentProject = keys.length > 0 ? keys[0] : "預設專案";
-                        saveToStorage();
+                        const keys = Object.keys(projects);
+                        currentProject = (parsed.currentProject && projects[parsed.currentProject])
+                            ? parsed.currentProject
+                            : keys[0];
+                        saveAll();
                         renderTabs();
                         renderTable();
                         alert("系統還原成功！");
                     }
                 } else if (typeof parsed === 'object' && parsed !== null) {
                     if (confirm("確定要使用此備份檔案還原系統嗎？")) {
-                        projects = parsed;
-                        let keys = Object.keys(projects);
-                        currentProject = keys.length > 0 ? keys[0] : "預設專案";
-                        saveToStorage();
+                        projects = normalizeProjectsMap(parsed);
+                        currentProject = Object.keys(projects)[0];
+                        saveAll();
                         renderTabs();
                         renderTable();
                         alert("系統還原成功！");
@@ -609,18 +859,27 @@
             event.target.value = '';
         };
         reader.readAsText(file, 'utf-8');
-    }
+    };
 
-    // --- 恢復預設 ---
-    function resetDefault() {
+    window.resetDefault = async function () {
         if (confirm("確定要清除所有資料並恢復預設嗎？")) {
             localStorage.removeItem('replacement_projects');
             localStorage.removeItem('replacement_current_project');
             localStorage.removeItem('replacement_headers');
             localStorage.removeItem('replacement_widths');
-            location.reload();
+
+            projects = normalizeProjectsMap(null);
+            projectHeaders = {};
+            projectWidths = {};
+            currentProject = Object.keys(projects)[0];
+
+            if (currentUser && cloudRef) {
+                await pushToCloud();
+            }
+            renderTabs();
+            renderTable();
         }
-    }
+    };
 
     // 初始化載入
     renderTabs();
