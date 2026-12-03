@@ -166,8 +166,8 @@
     </div>
 
     <script>
-        // ===== 請填入你的 Firebase Realtime Database 網址 =====
-        const FIREBASE_DATABASE_URL = "[https://kent-workspace-default-rtdb.firebaseio.com](https://kent-workspace-default-rtdb.firebaseio.com)";
+        // ===== Firebase Realtime Database 網址 =====
+        const FIREBASE_DATABASE_URL = "https://kent-workspace-default-rtdb.firebaseio.com";
         const STORAGE_KEY_NOTES = "myLargeNotebookData";
         const STORAGE_KEY_SYNC = "myLargeNotebookSyncKey";
 
@@ -186,7 +186,6 @@
         }
 
         function sanitizeKey(rawKey) {
-            // 避免 Firebase 路徑出現非法字元 . $ # [ ] /
             return rawKey.trim().replace(/[.$#\[\]\/]/g, "_");
         }
 
@@ -225,7 +224,6 @@
                     refreshActiveEditorIfOpen();
                     setSyncBadge("已即時同步", "synced");
                 } else if (cloudData === null) {
-                    // 若雲端尚無資料，且本機已有筆記，則將本機現有資料推送上雲端
                     if (largeNotes.length > 0) {
                         activeRef.set(largeNotes)
                             .then(() => setSyncBadge("已即時同步", "synced"))
